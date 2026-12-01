@@ -18,21 +18,12 @@ export async function POST(req: NextRequest) {
         }
 
         const normalizedEmail = email.trim();
-        console.log("Normalized email:", normalizedEmail);
 
-        const allStudents = await prisma.student.findMany({
-            select: {
-                id: true,
-                email: true
-            }
-        });
-
-        console.log("STUDENTS IN DATABASE:", allStudents);
-        console.log("EMAIL RECEIVED:", normalizedEmail);
 
         const user = await prisma.student.findUnique({
             where: { email: normalizedEmail },
         });
+
         console.log("User found:", !!user);
         if (!user) {
 
