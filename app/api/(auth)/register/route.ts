@@ -13,6 +13,7 @@ export async function POST(req: NextRequest) {
             );
         }
 
+
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(email)) {
             return NextResponse.json(
@@ -28,11 +29,13 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        const existinStudent = await prisma.student.findUnique({
-            where: { email },
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const existingStudent = await prisma.student.findUnique({
+            where: { email: normalizedEmail },
         });
 
-        if (existinStudent) {
+        if (existingStudent) {
             return NextResponse.json(
                 { message: "Email already exists" },
                 { status: 400 }
@@ -44,14 +47,22 @@ export async function POST(req: NextRequest) {
         const user = await prisma.student.create({
             data: {
                 name,
-                email,
+                email: normalizedEmail,
                 password: hashedPassword,
                 address
             },
         });
 
         return NextResponse.json(
-            { message: "User registered successfully", user },
+            {
+                message: "User registered successfully",
+                user: {
+                    id: user.id,
+                    name: user.name,
+                    email: user.email,
+                    address: user.address
+                }
+            },
             { status: 201 }
         );
 
