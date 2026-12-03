@@ -22,7 +22,8 @@ export async function GET() {
                 id: true,
                 name: true,
                 email: true,
-                address: true
+                address: true,
+                role: true 
             }
         });
 

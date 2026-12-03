@@ -19,6 +19,22 @@ export default function Dashboard() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
+    const handleLogout = async () => {
+        try {
+            const res = await fetch("/api/logout", {
+                method: "POST",
+            });
+
+            if (res.ok) {
+                router.replace("/login");
+                router.refresh();
+            }
+
+        } catch (error) {
+            console.error("Logout error:", error);
+        }
+    };
+
     useEffect(() => {
         const fetchProfile = async () => {
             try {
@@ -87,7 +103,11 @@ export default function Dashboard() {
                             Here's an overview of your student account.
                         </p>
                     </div>
-
+                    <button
+                        onClick={handleLogout}
+                        className="btn btn-danger mb-4">
+                        Logout
+                    </button>
                     <div className="row g-4">
 
                         <div className="col-md-4">

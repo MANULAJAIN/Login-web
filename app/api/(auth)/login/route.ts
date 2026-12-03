@@ -47,7 +47,8 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        await loginUser(user.id);
+
+        await loginUser(user.id, user.role);
         console.log("Email received:", !!normalizedEmail);
         console.log("User found:", !!user);
 
@@ -58,7 +59,8 @@ export async function POST(req: NextRequest) {
                     id: user.id,
                     name: user.name,
                     email: user.email,
-                    address: user.address
+                    address: user.address,
+                    role: user.role,
                 }
             },
             { status: 200 }

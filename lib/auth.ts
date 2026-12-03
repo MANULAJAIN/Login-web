@@ -10,10 +10,10 @@ if (!JWT_SECRET) {
 }
 
 // Generate JWT and set cookie
-export async function loginUser(userId: string) {
+export async function loginUser(userId: string, role: string) {
 
     const token = jwt.sign(
-        { userId },
+        { userId, role },
         JWT_SECRET!,
         { expiresIn: "7d" }
     );
@@ -68,4 +68,19 @@ export async function logoutUser() {
     const cookieStore = await cookies();
 
     cookieStore.delete("token");
+}
+
+
+export async function authorizeUser(requiredRole: string) {
+    const user = await getUserFromCookie();
+
+    if (!user) {
+        return null;
+    }
+
+    if (user.role !== requiredRole) {
+        return null;    
+    }
+
+    return user;
 }
