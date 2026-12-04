@@ -1,11 +1,11 @@
 
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getUserFromCookie } from "@/lib/auth";
+import { getuserFromAccessToken } from "@/lib/auth";
 
 export async function GET() {
     try {
-        const decoded = await getUserFromCookie();
+        const decoded = await getuserFromAccessToken();
 
         if (!decoded) {
             return NextResponse.json(
@@ -23,7 +23,7 @@ export async function GET() {
                 name: true,
                 email: true,
                 address: true,
-                role: true 
+                role: true
             }
         });
 

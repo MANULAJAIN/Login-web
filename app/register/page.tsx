@@ -72,7 +72,7 @@ export default function Register() {
 
             setTimeout(() => {
                 router.push("/login");
-            }, 1500);
+            }, 1000);
 
         } catch (err) {
             setError("Something went wrong. Please try again.");

@@ -48,7 +48,8 @@ export async function POST(req: NextRequest) {
         }
 
 
-        await loginUser(user.id, user.role);
+        const token = await loginUser(user.id, user.role);
+        console.log("Token generated:", token);
         console.log("Email received:", !!normalizedEmail);
         console.log("User found:", !!user);
 
@@ -56,11 +57,9 @@ export async function POST(req: NextRequest) {
             {
                 message: "Login successful",
                 user: {
-                    id: user.id,
                     name: user.name,
-                    email: user.email,
-                    address: user.address,
                     role: user.role,
+                    token: token
                 }
             },
             { status: 200 }

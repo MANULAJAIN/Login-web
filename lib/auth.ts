@@ -3,84 +3,127 @@ import { cookies } from "next/headers";
 import jwt, { JwtPayload } from "jsonwebtoken";
 
 
-const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
+const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
 
-if (!JWT_SECRET) {
-    throw new Error("JWT_SECRET is not defined");
+
+if (!JWT_REFRESH_SECRET || !JWT_ACCESS_SECRET) {
+    throw new Error("JWT_REFRESH_SECRET is not defined");
 }
 
-// Generate JWT and set cookie
+export function generateAccessToken(userId: string, role: string) {
+    return jwt.sign(
+        { userId, role },
+        JWT_ACCESS_SECRET!,
+        { expiresIn: "15s" }
+    )
+}
+
+export function generateRefreshToken(userId: string, role: string) {
+    return jwt.sign(
+        { userId, role },
+        JWT_REFRESH_SECRET!,
+        { expiresIn: "2d" }
+    )
+}
+
 export async function loginUser(userId: string, role: string) {
 
-    const token = jwt.sign(
-        { userId, role },
-        JWT_SECRET!,
-        { expiresIn: "7d" }
-    );
+    const accessToken = generateAccessToken(userId, role);
+    const refreshToken = generateRefreshToken(userId, role);
 
     const cookieStore = await cookies();
 
-    cookieStore.set("token", token, {
+    cookieStore.set("accessToken", accessToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
         path: "/",
-        maxAge: 60 * 60 * 24 * 7
+        maxAge: 15
+    });
+
+    cookieStore.set("refreshToken", refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 2
     });
 }
 
-// Get cookie and verify JWT
-export async function getUserFromCookie() {
+export async function getuserFromAccessToken() {
 
     const cookieStore = await cookies();
+    const accesstoken = cookieStore.get("accessToken")?.value;
 
-    const token = cookieStore.get("token")?.value;
-
-    if (!token) {
-        return null;
-    }
+    if (!accesstoken) return null;
 
     try {
-        const decoded = jwt.verify(
-            token,
-            JWT_SECRET!
-        );
+        const decoded = jwt.verify(accesstoken, JWT_ACCESS_SECRET!);
 
         if (
             typeof decoded === "string" ||
-            typeof decoded.userId !== "string"
-        ) {
-            return null;
-        }
+            typeof decoded.userId !== "string" ||
+            typeof decoded.role !== "string"
+        ) { return null }
 
         return decoded as JwtPayload & {
             userId: string;
-        };
-
-    } catch {
+            role: string;
+        }
+    }
+    catch {
         return null;
     }
 }
+
+export async function refreshAccessToken() {
+
+    const cookieStore = await cookies();
+    const refreshtoken = cookieStore.get("refreshToken")?.value;
+
+    if (!refreshtoken) return null;
+
+    try {
+        const decoded = jwt.verify(refreshtoken, JWT_ACCESS_SECRET!);
+
+        if (
+            typeof decoded === "string" ||
+            typeof decoded.userId !== "string" ||
+            typeof decoded.role !== "string"
+        ) { return null }
+
+        return decoded as JwtPayload & {
+            userId: string;
+            role: string;
+        }
+    }
+    catch {
+        return null;
+    }
+}
+
 
 // Delete cookie
 export async function logoutUser() {
 
     const cookieStore = await cookies();
 
-    cookieStore.delete("token");
+    cookieStore.delete("accesstoken");
+    cookieStore.delete("refreshtoken");
 }
 
 
-export async function authorizeUser(requiredRole: string) {
-    const user = await getUserFromCookie();
+// export async function authorizeUser(requiredRole: string) {
+//     const user = await getUserFromCookie();
 
-    if (!user) {
-        return null;
-    }
+//     if (!user) {
+//         return null;
+//     }
 
-    if (user.role !== requiredRole) {
-        return null;    
-    }
+//     if (user.role !== requiredRole) {
+//         return null;
+//     }
 
-    return user;
-}
+//     return user;
+// }

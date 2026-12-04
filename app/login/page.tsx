@@ -33,7 +33,13 @@ export default function Login() {
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json() 
+
+      sessionStorage.setItem("user", JSON.stringify(data));  
+
+
+      
+
 
       if (!res.ok) {
         setError(data.message || "Invalid email or password");
