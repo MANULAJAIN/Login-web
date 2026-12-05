@@ -15,7 +15,7 @@ export function generateAccessToken(userId: string, role: string) {
     return jwt.sign(
         { userId, role },
         JWT_ACCESS_SECRET!,
-        { expiresIn: "15s" }
+        { expiresIn: "2m" }
     )
 }
 
@@ -39,7 +39,7 @@ export async function loginUser(userId: string, role: string) {
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
         path: "/",
-        maxAge: 15
+        maxAge: 60 * 2
     });
 
     cookieStore.set("refreshToken", refreshToken, {
@@ -85,13 +85,26 @@ export async function refreshAccessToken() {
     if (!refreshtoken) return null;
 
     try {
-        const decoded = jwt.verify(refreshtoken, JWT_ACCESS_SECRET!);
+        const decoded = jwt.verify(refreshtoken, JWT_REFRESH_SECRET!);
 
         if (
             typeof decoded === "string" ||
             typeof decoded.userId !== "string" ||
             typeof decoded.role !== "string"
         ) { return null }
+
+        const newAccessToken = generateAccessToken(
+            decoded.userId,
+            decoded.role
+        )
+
+        cookieStore.set("accessToken", newAccessToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            path: "/",
+            maxAge: 60 * 2
+        })
 
         return decoded as JwtPayload & {
             userId: string;
@@ -109,21 +122,8 @@ export async function logoutUser() {
 
     const cookieStore = await cookies();
 
-    cookieStore.delete("accesstoken");
-    cookieStore.delete("refreshtoken");
+    cookieStore.delete("accessToken");
+    cookieStore.delete("refreshToken");
 }
 
 
-// export async function authorizeUser(requiredRole: string) {
-//     const user = await getUserFromCookie();
-
-//     if (!user) {
-//         return null;
-//     }
-
-//     if (user.role !== requiredRole) {
-//         return null;
-//     }
-
-//     return user;
-// }
